@@ -4,47 +4,77 @@ import { useEffect, useState } from "react"
 import { Shield } from "lucide-react"
 
 const STORAGE_KEY = "weedej_age_verified"
+const AGE_COOKIE = "age_verified"
 
 export function AgeGate() {
   const [show, setShow] = useState(false)
+  const [denied, setDenied] = useState(false)
 
   useEffect(() => {
-    const verified = localStorage.getItem(STORAGE_KEY)
-    if (!verified) setShow(true)
+    const cookieVerified = document.cookie
+      .split("; ")
+      .some((c) => c === `${AGE_COOKIE}=true`)
+    const storageVerified = localStorage.getItem(STORAGE_KEY)
+    if (!cookieVerified && !storageVerified) setShow(true)
   }, [])
 
   if (!show) return null
 
+  if (denied) {
+    return (
+      <div
+        style={{
+          minHeight: "100vh",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "#0A0D0A",
+          color: "#F0F5F0",
+          fontFamily: "system-ui,sans-serif",
+          textAlign: "center",
+          padding: "2rem",
+        }}
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="64"
+          height="64"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#E53E3E"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          style={{ marginBottom: "1.5rem" }}
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+        </svg>
+        <h1 style={{ fontSize: "2rem", fontWeight: 700, marginBottom: "1rem" }}>
+          Přístup zamítnut
+        </h1>
+        <p style={{ color: "#6B8A6B", fontSize: "1.1rem", maxWidth: "400px" }}>
+          Pro vstup na tuto stránku musíte být starší 18 let.
+          <br />
+          <br />
+          Tato stránka obsahuje obsah související s konopnými produkty, které
+          mohou nakupovat pouze dospělí.
+        </p>
+      </div>
+    )
+  }
+
   const handleConfirm = () => {
+    // Set a cookie readable by the server-side middleware
+    document.cookie = `${AGE_COOKIE}=true; path=/; max-age=31536000; SameSite=Lax`
     localStorage.setItem(STORAGE_KEY, "1")
     setShow(false)
   }
 
   const handleDeny = () => {
-    // Redirect to a safe page / show rejection message
-    document.body.innerHTML = `
-      <div style="
-        min-height:100vh;
-        display:flex;
-        flex-direction:column;
-        align-items:center;
-        justify-content:center;
-        background:#0A0D0A;
-        color:#F0F5F0;
-        font-family:system-ui,sans-serif;
-        text-align:center;
-        padding:2rem;
-      ">
-        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#E53E3E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom:1.5rem">
-          <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-        </svg>
-        <h1 style="font-size:2rem;font-weight:700;margin-bottom:1rem">Přístup zamítnut</h1>
-        <p style="color:#6B8A6B;font-size:1.1rem;max-width:400px">
-          Pro vstup na tuto stránku musíte být starší 18 let.<br><br>
-          Tato stránka obsahuje obsah související s konopnými produkty, které mohou nakupovat pouze dospělí.
-        </p>
-      </div>
-    `
+    setDenied(true)
   }
 
   return (
